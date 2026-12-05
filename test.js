@@ -41,6 +41,13 @@ assert.strictEqual(board[s('h5')], 'wq');
 assert(C.accuracy([0, 0, 0]) > 99.9);
 assert(C.accuracy([0, 0, 0.5]) < 60 && C.accuracy([0.02, 0.02]) > 85);
 
+// promotions, in every shape the move list might hand us
+const beforePromotion = game('a2a4 b7b5 a4b5 a7a6 b5a6 c8b7 a6b7 b8c6').cur;
+for (const [san, piece] of [['bxa8=Q', 'q'], ['bxa8=', 'q'], ['bxa8', 'q'], ['bxa8=♘', 'n'], ['Nbxa8=', 'n'], ['bxa8(R)+', 'r']]) {
+  assert.strictEqual(C.sanMove(beforePromotion, san, 'w')?.promo, piece, san);
+}
+assert.strictEqual(C.sanMove(C.START, 'Nf3', 'w').promo, '');
+
 // positions Stockfish would crash on are rejected
 assert(C.validPosition(C.START, 'w'));
 assert(!C.validPosition({ 51: 'wk', 58: 'bk', 57: 'wq' }, 'w')); // black king can be taken

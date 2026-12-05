@@ -94,7 +94,12 @@ function attackers(pos, target, color) {
 
 // One move-list entry (SAN) played on pos by color; null if it cannot be read.
 function sanMove(pos, san, color) {
-  const text = san.replace(/[+#!?\s]/g, '').replace(/0/g, 'O');
+  let text = san.replace(/[+#!?\s()]/g, '').replace(/0/g, 'O');
+  // With piece icons a promotion can read "e8=", "e8", "e8=♕" or "Qe8=": normalise to "e8=Q".
+  text = text.replace(/[♕♛]/, 'Q').replace(/[♖♜]/, 'R').replace(/[♗♝]/, 'B').replace(/[♘♞]/, 'N');
+  const p = /^([QRBN])?((?:[a-h]x)?[a-h][18])(=?)([QRBN])?$/.exec(text);
+  // shortcut: with no readable piece a queen is assumed; a wrong guess shows up as "cannot read move".
+  if (p && (!p[1] || p[3])) text = `${p[2]}=${p[4] || p[1] || 'Q'}`;
   const home = color === 'w' ? 1 : 8;
   if (text === 'O-O' || text === 'O-O-O') return { from: sq(5, home), to: sq(text === 'O-O' ? 7 : 3, home), promo: '', color };
   const m = /^([KQRBN])?([a-h])?([1-8])?(x)?([a-h])([1-8])(?:=?([QRBN]))?$/.exec(text);
