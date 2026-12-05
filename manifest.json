@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Zug-Bewertung für chess.com Analyse",
+  "version": "1.1.1",
+  "description": "Zeigt auf der Analyseseite Zug-Kategorie und Genauigkeit mit lokalem Stockfish.",
+  "content_scripts": [
+    { "matches": ["https://www.chess.com/*"], "js": ["core.js", "content.js"], "run_at": "document_idle" }
+  ],
+  "web_accessible_resources": [
+    { "resources": ["engine.html"], "matches": ["https://www.chess.com/*"] }
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  }
+}
