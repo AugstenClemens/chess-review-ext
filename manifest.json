@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Zug-Bewertung für chess.com Analyse",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Zeigt auf der Analyseseite Zug-Kategorie und Genauigkeit mit lokalem Stockfish.",
   "content_scripts": [
     {

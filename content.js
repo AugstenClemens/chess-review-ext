@@ -123,10 +123,22 @@ function draw(board, square, id) {
   if (shownId !== id) {
     shownId = id;
     const [color, glyph, label] = STYLE[id];
-    const mark = glyph.startsWith('M')
-      ? `<path d="${glyph}" fill="#fff" transform="translate(4 4)"/>`
-      : `<text x="16" y="22" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="${glyph.length > 1 ? 16 : 19}" fill="#fff" stroke="#0007" stroke-width="2.5" paint-order="stroke">${glyph}</text>`;
-    badge.innerHTML = `<svg viewBox="0 0 32 32" width="100%" height="100%" style="display:block;filter:drop-shadow(0 1px 2px #0008)"><circle cx="16" cy="16" r="16" fill="${color}"/>${mark}</svg>`;
+    // Built with DOM calls, not innerHTML, as Mozilla's review requires.
+    const svg = (tag, attrs) => {
+      const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (const name in attrs) el.setAttribute(name, attrs[name]);
+      return el;
+    };
+    const icon = svg('svg', { viewBox: '0 0 32 32', width: '100%', height: '100%', style: 'display:block;filter:drop-shadow(0 1px 2px #0008)' });
+    icon.append(svg('circle', { cx: 16, cy: 16, r: 16, fill: color }));
+    if (glyph.startsWith('M')) icon.append(svg('path', { d: glyph, fill: '#fff', transform: 'translate(4 4)' }));
+    else {
+      const text = svg('text', { x: 16, y: 22, 'text-anchor': 'middle', 'font-family': 'system-ui,sans-serif', 'font-weight': 800,
+        'font-size': glyph.length > 1 ? 16 : 19, fill: '#fff', stroke: '#0007', 'stroke-width': 2.5, 'paint-order': 'stroke' });
+      text.textContent = glyph;
+      icon.append(text);
+    }
+    badge.replaceChildren(icon);
     badge.setAttribute('aria-label', label);
   }
   if (badge.parentElement !== board) board.append(badge);
