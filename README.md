@@ -11,6 +11,10 @@ Zeigt oben rechts auf der zuletzt gezogenen Figur die Kategorie: Brilliant, Grea
 3. Oben rechts "Entwicklermodus" einschalten.
 4. "Entpackte Erweiterung laden" und den Ordner mit der `manifest.json` wählen.
 
+### Firefox
+
+Die signierte Version installieren: die `.xpi`-Datei aus den GitHub-Releases öffnen oder in `about:addons` über das Zahnrad "Add-on aus Datei installieren" wählen. Falls Firefox fragt, den Zugriff auf chess.com erlauben.
+
 Nach einem Update (`git pull`): auf der Erweiterungsseite den runden Pfeil klicken und den chess.com-Tab neu laden.
 
 ## Benutzen
@@ -31,6 +35,8 @@ Auf Live- und Daily-Partien bleibt die Extension absichtlich aus. Engine-Hilfe w
 ## Test
 
 `node test.js`
+
+Kein offizielles chess.com-Produkt und nicht mit chess.com verbunden.
 
 ## Lizenz
 

@@ -27,7 +27,7 @@ function startEngine() {
   let ready, own;
   const loaded = new Promise(resolve => (ready = resolve));
   const listen = e => {
-    if (e.source !== frame.contentWindow || e.origin !== origin) return;
+    if (e.origin !== origin) return;
     if (e.data === 'ready') ready();
     else own.onLine(e.data);
   };
@@ -141,12 +141,15 @@ function showAccuracy(board) {
   }
   const fens = game.map(g => toFen(g.pos, g.color, g.last));
   const todo = fens.findIndex(f => !evals.has(f));
-  if (todo >= 0 && !busy) { // runs only when the move on screen needs nothing
-    busy = true;
+  // Start next to the move on screen, so the moves you step to next are already rated.
+  const here = Math.max(0, game.findIndex(g => key(g.pos) === current) - 1);
+  const next = [...fens.slice(here), ...fens.slice(0, here)].find(f => !evals.has(f));
+  if (next && !background && !evaluating) { // runs only when the move on screen needs nothing
+    background = true;
     startEngine();
-    engine.analyse(fens[todo])
-      .then(lines => lines[0] && evals.set(fens[todo], lines)) // no answer: retried next tick
-      .finally(() => (busy = false));
+    engine.analyse(next)
+      .then(lines => lines[0] && evals.set(next, lines)) // no answer: retried next tick
+      .finally(() => { background = false; schedule(); });
   }
   const losses = { w: [], b: [] };
   if (todo < 0) {
@@ -178,7 +181,7 @@ function setPill(below, rect, text) {
   if (!pills[below].isConnected) document.body.append(pills[below]);
 }
 
-let last = '', current = '', busy = false;
+let current = '', evaluating = false, background = false;
 async function evaluate(k, pos, move) {
   const before = moves.get(move.prevKey);
   const turnAfter = other(move.color);
@@ -208,17 +211,12 @@ async function evaluate(k, pos, move) {
   }));
 }
 
-setInterval(() => {
+function tick() {
   const board = document.querySelector('wc-chess-board');
   if (!allowed() || !board) { pills.forEach(p => p.remove()); return badge?.remove(); }
   if (board.querySelector('.piece.dragging')) return badge?.remove();
   const { pos, highlights } = readBoard(board);
   const k = key(pos);
-  const signature = k + highlights.sort().join();
-  const stable = signature === last; // wait one tick so half-updated boards are ignored
-  last = signature;
-  if (!stable) return;
-
   readMoveList();
   const move = findMove(pos, k, highlights);
   seen.delete(k);
@@ -226,14 +224,27 @@ setInterval(() => {
   current = k;
   showBadge(board, pos, k, move);
   showAccuracy(board); // after the badge, so the move on screen goes first
-}, 150);
+}
+
+// React to board changes at once. The short delay lets chess.com finish updating the board;
+// the timer only catches a board that was replaced.
+let timer, observed;
+const schedule = () => { timer ??= setTimeout(() => { timer = null; tick(); }, 30); };
+setInterval(() => {
+  const board = document.querySelector('wc-chess-board');
+  if (board && board !== observed) {
+    observed = board;
+    new MutationObserver(schedule).observe(board, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  }
+  schedule();
+}, 500);
 
 function showBadge(board, pos, k, move) {
   if (!move) return badge?.remove();
 
-  if (!results.has(k) && !busy) {
-    busy = true;
-    evaluate(k, pos, move).finally(() => (busy = false));
+  if (!results.has(k) && !evaluating) {
+    evaluating = true;
+    evaluate(k, pos, move).finally(() => { evaluating = false; tick(); }); // draw the result right away
   }
   const id = results.has(k) ? results.get(k).id : 'loading';
   if (!id) return badge?.remove();
