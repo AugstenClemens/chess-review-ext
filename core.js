@@ -230,30 +230,49 @@ function createEngine(send, depth = 14, onDead = () => {}, timeout = 20000) {
   let job = null, chain = Promise.resolve();
   const cache = new Map();
   send('setoption name MultiPV value 2');
+  // Runs one search at a time. No answer within the timeout means the engine died.
+  const run = (commands, limit, after = []) => {
+    const result = chain.then(() => new Promise(resolve => {
+      const timer = setTimeout(() => { job = null; resolve([]); onDead(); }, limit);
+      job = { lines: [], resolve, timer, after };
+      commands.forEach(send);
+    }));
+    chain = result;
+    return result;
+  };
   return {
     onLine(text) {
       if (!job) return;
-      const info = /^info .*?score (cp|mate) (-?\d+)(?! (?:lower|upper)bound)(?:.*? pv (\S+))?/.exec(text);
+      const info = /^info .*?score (cp|mate) (-?\d+)(?! (?:lower|upper)bound)(?:.*? pv (.+))?/.exec(text);
       const rank = / multipv (\d+)/.exec(text)?.[1] || 1;
-      if (info) job.lines[rank - 1] = { [info[1]]: +info[2], move: info[3] };
-      if (text.startsWith('bestmove')) { const j = job; job = null; clearTimeout(j.timer); j.resolve(j.lines); }
-    },
-    analyse(fen) {
-      if (!cache.has(fen)) {
-        const result = chain.then(() => new Promise(resolve => {
-          const timer = setTimeout(() => { job = null; resolve([]); onDead(); }, timeout);
-          job = { lines: [], resolve, timer };
-          send('position fen ' + fen);
-          send('go depth ' + depth);
-        }));
-        cache.set(fen, result);
-        chain = result;
+      if (info) {
+        const pv = info[3]?.split(' ') || [];
+        job.lines[rank - 1] = { [info[1]]: +info[2], move: pv[0], pv };
       }
-      return cache.get(fen);
+      if (text.startsWith('bestmove')) {
+        const j = job;
+        job = null;
+        clearTimeout(j.timer);
+        j.lines.best = text.split(' ')[1];
+        j.after.forEach(send); // before the next queued search starts
+        j.resolve(j.lines);
+      }
+    },
+    // deeper = a slower, stronger search of the same position (cached separately).
+    analyse(fen, searchDepth = depth, limit = timeout) {
+      const id = fen + '|' + searchDepth;
+      if (!cache.has(id)) cache.set(id, run(['position fen ' + fen, 'go depth ' + searchDepth], limit));
+      return cache.get(id);
+    },
+    // The coach's reply: a weakened engine (skill 0-20), then back to full strength for analysis.
+    async move(fen, skill, ms = 600) {
+      const lines = await run(['setoption name Skill Level value ' + skill, 'setoption name MultiPV value 1',
+        'position fen ' + fen, 'go movetime ' + ms], timeout, ['setoption name Skill Level value 20', 'setoption name MultiPV value 2']);
+      return lines.best;
     },
   };
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { START, key, alg, other, applyMove, detectMove, sanMove, winChance, toFen, validPosition, isSacrifice, classify, accuracy, createEngine };
+  module.exports = { VALUE, START, key, alg, other, applyMove, detectMove, sanMove, winChance, toFen, validPosition, isSacrifice, classify, accuracy, createEngine };
 }

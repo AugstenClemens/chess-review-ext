@@ -2,7 +2,13 @@
 
 Zeigt oben rechts auf der zuletzt gezogenen Figur die Kategorie: Brilliant, Great, Best, Excellent, Good, Book, Forced, Inaccuracy, Mistake, Miss, Blunder. Stockfish läuft lokal auf deinem PC.
 
-Über und unter dem Brett steht die Genauigkeit beider Spieler (Accuracy). Sie erscheint, sobald die ganze Partie durchgerechnet ist, bei 60 Zügen nach etwa einer halben Minute. Die Formel ist die von Lichess, der Wert weicht daher von chess.com ab.
+Über dem Brett steht eine Übersicht: Genauigkeit (Accuracy) und die Zahl der Züge je Kategorie, für beide Spieler. Sie erscheint, sobald die ganze Partie durchgerechnet ist, bei 60 Zügen nach etwa einer halben Minute. Die Formel ist die von Lichess, der Wert weicht daher von chess.com ab.
+
+Unten rechts sitzt der Coach:
+
+- **Urteil mit Spott**: zu jedem Zug eine Erklärung, warum er schlecht war (Figur eingestellt, Matt verpasst, Material verloren) und was besser gewesen wäre. Regelbasiert aus den Engine-Daten, ohne Internet und ohne KI-Dienst.
+- **Deep analysis**: dieselbe Erklärung mit Suchtiefe 22 statt 14. Dauert ein paar Sekunden.
+- **Play coach**: du spielst ab der aktuellen Stellung auf dem chess.com-Brett weiter, Stockfish antwortet mit der gewählten Stärke und kommentiert jeden deiner Züge. Die Züge des Coaches werden per simuliertem Mausklick gespielt. Bauernumwandlung ist ungetestet.
 
 ## Installieren (Chrome, Edge, Brave)
 

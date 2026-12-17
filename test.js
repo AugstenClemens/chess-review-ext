@@ -48,6 +48,8 @@ for (const [san, piece] of [['bxa8=Q', 'q'], ['bxa8=', 'q'], ['bxa8', 'q'], ['bx
 }
 assert.strictEqual(C.sanMove(C.START, 'Nf3', 'w').promo, '');
 
+// explanations: checked against the real engine below, see explainCases()
+
 // positions Stockfish would crash on are rejected
 assert(C.validPosition(C.START, 'w'));
 assert(!C.validPosition({ 51: 'wk', 58: 'bk', 57: 'wq' }, 'w')); // black king can be taken
@@ -85,6 +87,27 @@ async function rate(moves, expected) {
   const verdict = C.classify({ prev, cur: p, move, before: await engine.analyse(C.toFen(prev, 'w')), after: await engine.analyse(C.toFen(p, 'b')) });
   console.log(verdict.id.padEnd(11), 'Qxh5#');
   assert(['best', 'great'].includes(verdict.id), 'got ' + verdict.id);
+  // coach move is legal-looking, and analysis afterwards still has two lines
+  const reply = await engine.move(C.toFen(C.START, 'w', null), 3, 200);
+  assert(/^[a-h][1-8][a-h][1-8]/.test(reply), 'coach move: ' + reply);
+  assert.strictEqual((await engine.analyse(C.toFen(C.START, 'w', null), 8)).length, 2);
+  // explanations from real engine lines
+  const E = require('./explain.js');
+  async function explainCase(moves, expectId, expectText) {
+    const { prev, cur, move } = game(moves);
+    const before = await engine.analyse(C.toFen(prev, move.color, move.before));
+    const after = await engine.analyse(C.toFen(cur, C.other(move.color), move));
+    const { id } = C.classify({ prev, cur, move, before, after });
+    const out = E.explain({ prev, cur, move, before, after, id });
+    console.log(id.padEnd(11), out.title, '|', out.reason, '|', out.better);
+    assert.strictEqual(id, expectId);
+    assert(out.roast && out.title, 'no text');
+    if (expectText) assert(out.reason.toLowerCase().includes(expectText) || out.better.toLowerCase().includes(expectText), 'expected "' + expectText + '"');
+  }
+  await explainCase('f2f3 e7e5 g2g4', 'blunder', 'mate in 1');
+  await explainCase('f2f3 e7e5 g2g4 a7a6', 'blunder', 'had mate in 1');
+  await explainCase('e2e4 e7e5 g1f3 b8c6 f3e5', 'blunder', 'knight');
+  await explainCase('e2e4', 'book');
   console.log('OK');
   proc.kill();
 })().catch(e => { console.error(e.message); proc.kill(); process.exit(1); });
