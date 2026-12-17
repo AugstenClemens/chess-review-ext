@@ -230,7 +230,10 @@ const coach = { on: false, user: 'w', level: 'Medium', thinking: false, tried: n
 const deep = new Map(); // position key -> {id, out} or 'running'
 let panel, panelSig = '', panelOpen = true;
 
+let lastMove, headBtn;
 function showPanel(board, pos, k, move) {
+  lastMove = move;
+  placeCoachButton();
   // While practising, the panel talks about your moves; the engine's replies only get a badge.
   const mine = move && (!coach.on || move.color === coach.user);
   const result = mine && results.get(k);
@@ -284,6 +287,22 @@ function showPanel(board, pos, k, move) {
 
 // A odd position must never break the panel: fall back to the bare verdict.
 const say = d => { try { return explain(d); } catch { return { title: LABEL[d.id], roast: '', reason: '', better: '' }; } };
+// Play coach also sits in chess.com's review header, right after the heart (found as: the element just before the "Game Review" title).
+function placeCoachButton() {
+  const title = [...document.querySelectorAll('div,span,h1,h2,h3,a')].find(e => !e.children.length && e.textContent.trim() === 'Game Review');
+  let branch = title;
+  while (branch?.parentElement && branch.parentElement.children.length < 3) branch = branch.parentElement;
+  const heart = branch?.previousElementSibling;
+  if (!heart) return headBtn?.remove();
+  if (!headBtn) {
+    headBtn = el('button', 'cursor:pointer;border:0;border-radius:8px;padding:0 10px;height:30px;margin:0 6px;font:700 13px system-ui,sans-serif;background:#81b64c;color:#10130c;white-space:nowrap');
+    headBtn.addEventListener('click', e => { e.stopPropagation(); setCoach(!coach.on, lastMove); });
+  }
+  const label = coach.on ? 'Stop coach' : 'Play coach';
+  if (headBtn.textContent !== label) headBtn.textContent = label;
+  if (headBtn.previousElementSibling !== heart) heart.after(headBtn);
+}
+
 const DEEP_DEPTH = 22;
 async function deepAnalyse(pos, k, move) {
   if (deep.get(k) === 'running') return;
@@ -308,6 +327,7 @@ function setCoach(on, move) {
   coach.tried = null;
   coach.note = '';
   panelSig = '';
+  placeCoachButton();
   schedule();
 }
 
@@ -394,7 +414,7 @@ async function evaluate(k, pos, move) {
 
 function tick() {
   const board = document.querySelector('wc-chess-board');
-  if (!allowed() || !board) { card?.remove(); panel?.remove(); return badge?.remove(); }
+  if (!allowed() || !board) { card?.remove(); panel?.remove(); headBtn?.remove(); return badge?.remove(); }
   if (board.querySelector('.piece.dragging')) return badge?.remove();
   const { pos, highlights } = readBoard(board);
   const k = key(pos);
