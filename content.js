@@ -289,15 +289,17 @@ function showPanel(board, pos, k, move) {
 const say = d => { try { return explain(d); } catch { return { title: LABEL[d.id], roast: '', reason: '', better: '' }; } };
 // Play coach also sits in chess.com's review header, right after the heart (found as: the element just before the "Game Review" title).
 function placeCoachButton() {
-  // own text only, because the title sits next to an icon element
-  const own = e => [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim();
-  const title = [...document.querySelectorAll('div,span,h1,h2,h3,a')].find(e => own(e) === 'Game Review');
-  let branch = title;
-  while (branch?.parentElement && branch.parentElement.children.length < 3) branch = branch.parentElement;
-  const heart = branch?.previousElementSibling;
+  // The heart is chess.com's favourites button; if they rename it, fall back to the element just before the "Game Review" title.
+  let heart = document.querySelector('.cc-sidebar-header-header-start button[aria-label*="Favorites"]');
+  if (!heart) {
+    const own = e => [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim();
+    let branch = [...document.querySelectorAll('div,span,h1,h2,h3,a')].find(e => own(e) === 'Game Review');
+    while (branch?.parentElement && branch.parentElement.children.length < 3) branch = branch.parentElement;
+    heart = branch?.previousElementSibling;
+  }
   if (!heart) return headBtn?.remove();
   if (!headBtn) {
-    headBtn = el('button', 'cursor:pointer;border:0;border-radius:8px;padding:0 10px;height:30px;margin:0 6px;font:700 13px system-ui,sans-serif;background:#81b64c;color:#10130c;white-space:nowrap');
+    headBtn = el('button', 'cursor:pointer;border:0;border-radius:8px;padding:0 8px;height:28px;margin:0 4px;font:700 12px system-ui,sans-serif;background:#81b64c;color:#10130c;white-space:nowrap;flex:none');
     headBtn.addEventListener('click', e => { e.stopPropagation(); setCoach(!coach.on, lastMove); });
   }
   const label = coach.on ? 'Stop coach' : 'Play coach';

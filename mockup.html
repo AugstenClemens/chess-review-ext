@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Chess review extension: UI mockup</title>
+<style>
+  /* Edit the numbers and colors below, then reload this file. */
+  :root { --bg:#262522; --card:#1f1e1b; --text:#fff; --muted:#b8b6b2; --green:#81b64c; --red:#d9352b; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/20px system-ui,sans-serif; display:flex; gap:24px; padding:24px; }
+  h2 { font-size:12px; color:var(--muted); margin:0 0 6px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; }
+
+  /* left: board area with the overview card above it */
+  .left { width:560px; }
+  .overview { background:var(--card); border-radius:10px; padding:6px 12px; font-weight:600; margin-bottom:6px; }
+  .row { display:flex; align-items:center; gap:10px; }
+  .row .who { width:44px; color:var(--muted); }
+  .row .acc { width:46px; font-size:15px; }
+  .chips { display:flex; gap:9px; flex-wrap:wrap; }
+  .chip { display:inline-flex; align-items:center; gap:3px; }
+  .dot { width:17px; height:17px; border-radius:50%; display:inline-grid; place-items:center; color:#fff; font:800 10px system-ui; }
+  .board { aspect-ratio:1; background:#b58863; border-radius:4px; display:grid; place-items:center; color:#fff8; }
+
+  /* right: chess.com's review sidebar */
+  .right { width:420px; background:var(--card); border-radius:10px; overflow:hidden; }
+  .header { display:flex; align-items:center; height:48px; padding:0 14px; gap:6px; border-bottom:1px solid #333; }
+  .header .icon { width:30px; height:30px; display:grid; place-items:center; color:var(--muted); font-size:18px; }
+  .header .title { flex:1; text-align:center; font-weight:700; }
+  .coach-btn { border:0; border-radius:8px; padding:0 10px; height:30px; margin:0 6px; font:700 13px system-ui; background:var(--green); color:#10130c; cursor:pointer; }
+  .coach-btn.on { background:var(--red); color:#fff; }
+  .moves { padding:14px; color:var(--muted); }
+
+  /* bottom right floating coach panel */
+  .panel { width:320px; margin:14px; background:#2b2a27; border-radius:12px; box-shadow:0 4px 18px #0008; }
+  .panel .head { display:flex; justify-content:space-between; padding:8px 12px; font-weight:700; }
+  .panel .body { padding:0 12px 12px; display:flex; flex-direction:column; gap:8px; }
+  .roast { font-style:italic; color:#e8e6e1; }
+  .muted { color:var(--muted); }
+  .verdict { display:flex; align-items:center; gap:8px; font-weight:700; }
+  .actions { display:flex; gap:8px; align-items:center; }
+  .btn { border:0; border-radius:8px; padding:6px 12px; min-height:32px; font:600 13px system-ui; background:var(--green); color:#10130c; }
+  select { min-height:32px; border-radius:8px; border:1px solid #555; background:#2b2a27; color:#fff; padding:0 6px; }
+</style>
+
+<div class="left">
+  <h2>1. Overview card (above the board)</h2>
+  <div class="overview">
+    <div class="row"><span class="who">Black</span><span class="acc">69.7</span>
+      <span class="chips">
+        <span class="chip"><span class="dot" style="background:#5c8bb0">!</span>1</span>
+        <span class="chip"><span class="dot" style="background:#81b64c">★</span>12</span>
+        <span class="chip"><span class="dot" style="background:#81b64c">👍</span>5</span>
+        <span class="chip"><span class="dot" style="background:#e8833a">?</span>3</span>
+        <span class="chip"><span class="dot" style="background:#d9352b">??</span>1</span>
+      </span></div>
+    <div class="row"><span class="who">White</span><span class="acc">76.4</span>
+      <span class="chips">
+        <span class="chip"><span class="dot" style="background:#1baca6">!!</span>1</span>
+        <span class="chip"><span class="dot" style="background:#81b64c">★</span>8</span>
+        <span class="chip"><span class="dot" style="background:#81b64c">👍</span>3</span>
+        <span class="chip"><span class="dot" style="background:#e0a800">?!</span>1</span>
+        <span class="chip"><span class="dot" style="background:#e8833a">?</span>2</span>
+      </span></div>
+  </div>
+  <div class="board">board</div>
+</div>
+
+<div class="right">
+  <h2 style="padding:10px 14px 0">2. Header bar with the Play coach button</h2>
+  <div class="header">
+    <span class="icon">←</span>
+    <span class="icon">♡</span>
+    <button class="coach-btn">Play coach</button>
+    <span class="title">Game Review</span>
+    <span class="icon">🔍</span>
+  </div>
+  <div class="header" style="border-top:0">
+    <span class="icon">←</span>
+    <span class="icon">♡</span>
+    <button class="coach-btn on">Stop coach</button>
+    <span class="title">Game Review</span>
+    <span class="icon">🔍</span>
+  </div>
+  <div class="moves">(chess.com's move list)</div>
+
+  <h2 style="padding:10px 14px 0">3. Coach panel (bottom right)</h2>
+  <div class="panel">
+    <div class="head"><span>Coach</span><span>–</span></div>
+    <div class="body">
+      <div class="verdict"><span class="dot" style="background:#d9352b;width:22px;height:22px">??</span>Blunder: Knight takes on e5</div>
+      <div class="roast">Did the cat walk across the mouse? Because Knight takes on e5.</div>
+      <div>Your knight on e5 just hangs.</div>
+      <div class="muted">Better: Pawn to d4 (+0.3)</div>
+      <div class="actions"><button class="btn">Deep analysis</button><button class="btn" style="background:var(--red);color:#fff">Stop coach</button>
+        <select><option>Medium</option></select></div>
+      <div class="muted">You play White. Make a move on the board.</div>
+    </div>
+  </div>
+</div>
