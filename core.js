@@ -225,6 +225,25 @@ function classify({ prev, cur, move, before, after, prevLoss = 0, recapture = fa
   return done('blunder');
 }
 
+// Rates every move that has engine lines on both sides; the rest stay null. Same inputs as the live badges.
+// game: [{pos, color (side to move), last}], fens/evals: position -> engine lines.
+function rateGame(game, fens, evals) {
+  const out = { moves: [null], w: { losses: [], counts: {} }, b: { losses: [], counts: {} } };
+  let prevLoss;
+  for (let i = 1; i < game.length; i++) {
+    const before = evals.get(fens[i - 1]), after = evals.get(fens[i]);
+    if (!before || !after) { out.moves.push(null); prevLoss = undefined; continue; }
+    const move = { ...game[i].last, prev: game[i - 1].pos };
+    const r = classify({ prev: move.prev, cur: game[i].pos, move, before, after, prevLoss, recapture: game[i - 1].last?.to === move.to });
+    out.moves.push({ ...r, before, after });
+    out[move.color].losses.push(r.loss);
+    out[move.color].counts[r.id] = (out[move.color].counts[r.id] || 0) + 1;
+    prevLoss = Math.max(0, winChance(before[0]) + winChance(after[0]) - 1);
+  }
+  for (const color of 'wb') out[color].accuracy = out[color].losses.length ? accuracy(out[color].losses).toFixed(1) : '–';
+  return out;
+}
+
 // UCI client. send() writes a command; feed every engine output line to onLine().
 function createEngine(send, depth = 14, onDead = () => {}, timeout = 20000) {
   let job = null, chain = Promise.resolve();
@@ -274,5 +293,5 @@ function createEngine(send, depth = 14, onDead = () => {}, timeout = 20000) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { VALUE, START, key, alg, other, applyMove, detectMove, sanMove, winChance, toFen, validPosition, isSacrifice, classify, accuracy, createEngine };
+  module.exports = { VALUE, START, key, alg, other, applyMove, detectMove, sanMove, winChance, toFen, validPosition, isSacrifice, classify, accuracy, rateGame, createEngine };
 }

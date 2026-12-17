@@ -10,6 +10,10 @@ Unten rechts sitzt der Coach:
 - **Deep analysis**: dieselbe Erklärung mit Suchtiefe 22 statt 14. Dauert ein paar Sekunden.
 - **Play coach**: du spielst ab der aktuellen Stellung auf dem chess.com-Brett weiter, Stockfish antwortet mit der gewählten Stärke und kommentiert jeden deiner Züge. Die Züge des Coaches werden per simuliertem Mausklick gespielt. Bauernumwandlung ist ungetestet.
 
+## Review-Seite
+
+Nach einer beendeten Partie erscheint unter dem grünen "Game Review"-Knopf von chess.com ein Knopf **Start review**. Er öffnet in einem neuen Tab eine eigene Review-Seite: Brett mit Bewertungsleiste, Zusammenfassung (Genauigkeit und Zahl der Züge je Kategorie), Bewertungsverlauf, Zugliste mit Symbolen und der Coach mit Spott, Begründung und Deep analysis. Mehrere Stockfish-Worker rechnen parallel, eine Partie mit 30 Zügen ist in etwa 10 Sekunden durch. Die Züge werden aus der Zugliste von chess.com gelesen, alles Weitere läuft lokal im Tab.
+
 ## Installieren (Chrome, Edge, Brave)
 
 1. Auf der GitHub-Seite "Code" > "Download ZIP" und entpacken (oder `git clone`).

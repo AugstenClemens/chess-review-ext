@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Game review</title>
+<link rel="stylesheet" href="review.css">
+<body>
+<div id="app">
+  <header>
+    <h1 id="title">Game review</h1>
+    <span id="status" role="status"></span>
+    <button id="flip" type="button" title="Flip board (F)">Flip</button>
+  </header>
+  <main>
+    <section class="stage" aria-label="Board">
+      <div class="player" id="top"></div>
+      <div class="board-row">
+        <div id="evalbar" role="img" aria-label="Evaluation"><div id="evalfill"></div><span id="evaltext"></span></div>
+        <div id="board"></div>
+      </div>
+      <div class="player" id="bottom"></div>
+      <nav class="nav" aria-label="Move navigation">
+        <button type="button" data-go="first" aria-label="First move">&#x23EE;</button>
+        <button type="button" data-go="prev" aria-label="Previous move">&#x25C0;</button>
+        <button type="button" data-go="next" aria-label="Next move">&#x25B6;</button>
+        <button type="button" data-go="last" aria-label="Last move">&#x23ED;</button>
+      </nav>
+    </section>
+    <aside class="side">
+      <section class="card" id="summary" aria-label="Summary"></section>
+      <section class="card"><svg id="graph" viewBox="0 0 400 64" preserveAspectRatio="none" role="img" aria-label="Evaluation graph. Click to jump to a move."></svg></section>
+      <section class="card coach" id="coach" aria-live="polite"></section>
+      <section class="card moves" id="moves" aria-label="Moves"></section>
+    </aside>
+  </main>
+</div>
+<script src="core.js"></script>
+<script src="explain.js"></script>
+<script src="style.js"></script>
+<script src="review.js"></script>
+</body>
+</html>

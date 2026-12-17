@@ -1,20 +1,6 @@
 // Fair play: only analysis pages, never live or daily games.
 const allowed = () => /^\/analysis(\/|$)/.test(location.pathname) && !location.pathname.includes('daily');
 
-const STYLE = {
-  brilliant: ['#1baca6', '!!', 'Brilliant'],
-  great: ['#5c8bb0', '!', 'Great'],
-  best: ['#81b64c', '★', 'Best'],
-  excellent: ['#81b64c', 'M3 10h4v11H3zM9 21V10l5-8c2 0 3 1 2 4l-1 3h6c1 0 2 1 1 3l-3 8c0 1-1 1-2 1z', 'Excellent'],
-  good: ['#77a06b', '✓', 'Good'],
-  book: ['#a88865', 'M3 5c3-2 6-1 8 1v14c-2-2-5-2-8-1zM21 5c-3-2-6-1-8 1v14c2-2 5-2 8-1z', 'Book'],
-  forced: ['#8b8987', '→', 'Forced'],
-  inaccuracy: ['#e0a800', '?!', 'Inaccuracy'],
-  mistake: ['#e8833a', '?', 'Mistake'],
-  miss: ['#e8645a', '✕', 'Miss'],
-  blunder: ['#d9352b', '??', 'Blunder'],
-  loading: ['#8b8987', '…', 'Analysing'],
-};
 
 let engine;
 function startEngine() {
@@ -128,51 +114,8 @@ function draw(board, square, id) {
   if (badge.parentElement !== board) board.append(badge);
 }
 
-// Built with DOM calls, not innerHTML, as Mozilla's review requires.
-function makeIcon(id, style = '') {
-  const [color, glyph] = STYLE[id];
-  const svg = (tag, attrs) => {
-    const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
-    for (const name in attrs) el.setAttribute(name, attrs[name]);
-    return el;
-  };
-  const icon = svg('svg', { viewBox: '0 0 32 32', width: '100%', height: '100%', style: 'display:block;' + style });
-  icon.append(svg('circle', { cx: 16, cy: 16, r: 16, fill: color }));
-  if (glyph.startsWith('M')) icon.append(svg('path', { d: glyph, fill: '#fff', transform: 'translate(4 4)' }));
-  else {
-    const text = svg('text', { x: 16, y: 22, 'text-anchor': 'middle', 'font-family': 'system-ui,sans-serif', 'font-weight': 800,
-      'font-size': glyph.length > 1 ? 16 : 19, fill: '#fff', stroke: '#0007', 'stroke-width': 2.5, 'paint-order': 'stroke' });
-    text.textContent = glyph;
-    icon.append(text);
-  }
-  return icon;
-}
-
-const el = (tag, css, ...kids) => {
-  const e = document.createElement(tag);
-  e.style.cssText = css;
-  e.append(...kids);
-  return e;
-};
-
 const evals = new Map(); // FEN -> engine lines, for rating the whole game
 let card, cardSig = '', overview, overviewFor = '';
-
-// Rates every main-line move from the cached engine lines. Same inputs as evaluate(), so the same verdicts as the badges.
-function rateGame(fens) {
-  const out = { w: { losses: [], counts: {} }, b: { losses: [], counts: {} } };
-  let prevLoss;
-  for (let i = 1; i < game.length; i++) {
-    const move = { ...game[i].last, prev: game[i - 1].pos };
-    const before = evals.get(fens[i - 1]), after = evals.get(fens[i]);
-    const { id, loss } = classify({ prev: move.prev, cur: game[i].pos, move, before, after, prevLoss, recapture: game[i - 1].last?.to === move.to });
-    out[move.color].losses.push(loss);
-    out[move.color].counts[id] = (out[move.color].counts[id] || 0) + 1;
-    prevLoss = Math.max(0, winChance(before[0]) + winChance(after[0]) - 1);
-  }
-  for (const color of 'wb') out[color].accuracy = out[color].losses.length ? accuracy(out[color].losses).toFixed(1) : '–';
-  return out;
-}
 
 function showAccuracy(board) {
   const rect = board.getBoundingClientRect();
@@ -190,7 +133,7 @@ function showAccuracy(board) {
       .finally(() => { background = false; schedule(); });
   }
   if (todo >= 0) return setCard(rect, `Analysing game… ${Math.floor((fens.filter(f => evals.has(f)).length / fens.length) * 100)}%`);
-  if (overviewFor !== listText) { overview = rateGame(fens); overviewFor = listText; }
+  if (overviewFor !== listText) { overview = rateGame(game, fens, evals); overviewFor = listText; }
   setCard(rect, overview, board.classList.contains('flipped'));
 }
 
@@ -222,7 +165,6 @@ function setCard(rect, data, flipped) {
   if (!card.isConnected) document.body.append(card);
   card.style.top = Math.max(2, rect.top - card.offsetHeight - 6) + 'px';
 }
-const STYLE_ORDER = ['brilliant', 'great', 'best', 'excellent', 'good', 'book', 'inaccuracy', 'mistake', 'miss', 'blunder'];
 
 // ---- Coach panel: verdict, roast, deep analysis, practice against the engine ----
 const LEVELS = { Easy: [2, 300], Medium: [8, 500], Hard: [15, 800], Max: [20, 1000] };
@@ -432,6 +374,24 @@ function tick() {
   showPanel(board, pos, k, move);
   coachStep(board, pos, k, move);
 }
+
+// On a finished game, a "Start review" button under chess.com's own "Game Review" button opens our review page.
+// The move list is read here and handed over in the address, so the review page needs no access to chess.com.
+let startBtn;
+function placeStartReview() {
+  const host = document.querySelector('.game-review-buttons-component'); // only exists once the game is over
+  if (!host || allowed()) return startBtn?.remove();
+  if (!startBtn) {
+    startBtn = el('button', 'cursor:pointer;width:100%;height:44px;margin-top:8px;border:2px solid #81b64c;border-radius:8px;background:transparent;color:#81b64c;font:700 16px system-ui,sans-serif', 'Start review');
+    startBtn.addEventListener('click', () => {
+      const sans = [...document.querySelectorAll('.main-line-ply .node-highlight-content')].map(e => nodeText(e).trim());
+      const [, white = 'White', black = 'Black'] = /^Chess: (.+?) vs (.+?)( -|$)/.exec(document.title) || [];
+      if (sans.length) open(chrome.runtime.getURL('review.html') + '#' + encodeURIComponent(JSON.stringify({ sans, white, black })), '_blank');
+    });
+  }
+  if (startBtn.parentElement !== host) host.append(startBtn);
+}
+setInterval(placeStartReview, 1000);
 
 // React to board changes at once. The short delay lets chess.com finish updating the board;
 // the timer only catches a board that was replaced.
