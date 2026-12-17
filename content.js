@@ -289,7 +289,9 @@ function showPanel(board, pos, k, move) {
 const say = d => { try { return explain(d); } catch { return { title: LABEL[d.id], roast: '', reason: '', better: '' }; } };
 // Play coach also sits in chess.com's review header, right after the heart (found as: the element just before the "Game Review" title).
 function placeCoachButton() {
-  const title = [...document.querySelectorAll('div,span,h1,h2,h3,a')].find(e => !e.children.length && e.textContent.trim() === 'Game Review');
+  // own text only, because the title sits next to an icon element
+  const own = e => [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim();
+  const title = [...document.querySelectorAll('div,span,h1,h2,h3,a')].find(e => own(e) === 'Game Review');
   let branch = title;
   while (branch?.parentElement && branch.parentElement.children.length < 3) branch = branch.parentElement;
   const heart = branch?.previousElementSibling;
