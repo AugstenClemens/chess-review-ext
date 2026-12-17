@@ -1,18 +1,27 @@
-# Zug-Bewertung für die chess.com-Analyse
+# Zug-Bewertung für chess.com
 
-Zeigt oben rechts auf der zuletzt gezogenen Figur die Kategorie: Brilliant, Great, Best, Excellent, Good, Book, Forced, Inaccuracy, Mistake, Miss, Blunder. Stockfish läuft lokal auf deinem PC.
-
-Über dem Brett steht eine Übersicht: Genauigkeit (Accuracy) und die Zahl der Züge je Kategorie, für beide Spieler. Sie erscheint, sobald die ganze Partie durchgerechnet ist, bei 60 Zügen nach etwa einer halben Minute. Die Formel ist die von Lichess, der Wert weicht daher von chess.com ab.
-
-Unten rechts sitzt der Coach:
-
-- **Urteil mit Spott**: zu jedem Zug eine Erklärung, warum er schlecht war (Figur eingestellt, Matt verpasst, Material verloren) und was besser gewesen wäre. Regelbasiert aus den Engine-Daten, ohne Internet und ohne KI-Dienst.
-- **Deep analysis**: dieselbe Erklärung mit Suchtiefe 22 statt 14. Dauert ein paar Sekunden.
-- **Play coach**: du spielst ab der aktuellen Stellung auf dem chess.com-Brett weiter, Stockfish antwortet mit der gewählten Stärke und kommentiert jeden deiner Züge. Die Züge des Coaches werden per simuliertem Mausklick gespielt. Bauernumwandlung ist ungetestet.
+Die Extension bewertet Züge mit einem lokalen Stockfish und zeigt die Kategorie (Brilliant, Great, Best, Excellent, Good, Book, Forced, Inaccuracy, Mistake, Miss, Blunder) oben rechts auf der zuletzt gezogenen Figur. Es gibt zwei Orte dafür: die Analyse-Seite von chess.com und eine eigene Review-Seite.
 
 ## Review-Seite
 
-Nach einer beendeten Partie erscheint unter dem grünen "Game Review"-Knopf von chess.com ein Knopf **Start review**. Er öffnet in einem neuen Tab eine eigene Review-Seite: Brett mit Bewertungsleiste, Zusammenfassung (Genauigkeit und Zahl der Züge je Kategorie), Bewertungsverlauf, Zugliste mit Symbolen und der Coach mit Spott, Begründung und Deep analysis. Mehrere Stockfish-Worker rechnen parallel, eine Partie mit 30 Zügen ist in etwa 10 Sekunden durch. Die Züge werden aus der Zugliste von chess.com gelesen, alles Weitere läuft lokal im Tab.
+Nach einer beendeten Partie steht unter dem grünen "Game Review"-Knopf von chess.com der Knopf **Start review**. Er öffnet in einem neuen Tab:
+
+- Brett mit Bewertungsleiste und Pfeil für den besseren Zug
+- Zusammenfassung mit Genauigkeit (Accuracy) und der Zahl der Züge je Kategorie, für beide Spieler
+- Bewertungsverlauf zum Anklicken und Zugliste mit Symbolen
+- Coach: Urteil, Spott, Begründung und der bessere Zug zu jedem Zug
+
+**Deep analysis** rechnet die ganze Partie noch einmal mit Suchtiefe 22 statt 14 und zeigt eine zweite, genauere Accuracy. Bei 65 Halbzügen dauert das gut eine Minute.
+
+Mehrere Stockfish-Worker laufen parallel; eine Partie mit 30 Zügen ist nach etwa 10 Sekunden durchgerechnet. Die Züge kommen aus der Zugliste von chess.com, alles Weitere läuft lokal im Tab. Die Formel für die Accuracy ist die von Lichess, die Werte weichen deshalb von chess.com ab.
+
+## Analyse-Seite
+
+Auf `chess.com/analysis` erscheinen die Symbole direkt auf dem Brett. Über dem Brett steht dieselbe Übersicht aus Accuracy und Kategorien, sobald die Partie durchgerechnet ist (bei 60 Zügen nach etwa einer halben Minute). Unten rechts sitzt der Coach, im Review-Kopf neben dem Herz der Knopf **Play coach**.
+
+**Play coach**: Du spielst ab der aktuellen Stellung auf dem chess.com-Brett weiter, Stockfish antwortet in der gewählten Stärke und der Coach kommentiert jeden deiner Züge. Die Antworten werden per simuliertem Mausklick gezogen. Die Bauernumwandlung des Coaches ist ungetestet.
+
+Der Coach arbeitet regelbasiert mit den Engine-Daten, ohne Internet und ohne KI-Dienst. Er erkennt eingestellte Figuren, verpasstes Matt und Materialverlust.
 
 ## Installieren (Chrome, Edge, Brave)
 
@@ -23,24 +32,18 @@ Nach einer beendeten Partie erscheint unter dem grünen "Game Review"-Knopf von 
 
 ### Firefox
 
-Die signierte Version installieren: die `.xpi`-Datei aus den GitHub-Releases öffnen oder in `about:addons` über das Zahnrad "Add-on aus Datei installieren" wählen. Falls Firefox fragt, den Zugriff auf chess.com erlauben.
+Die signierte `.xpi`-Datei aus den GitHub-Releases öffnen, oder in `about:addons` über das Zahnrad "Add-on aus Datei installieren" wählen. Falls Firefox fragt, den Zugriff auf chess.com erlauben.
 
-Nach einem Update (`git pull`): auf der Erweiterungsseite den runden Pfeil klicken und den chess.com-Tab neu laden.
-
-## Benutzen
-
-1. Eine beendete Partie in der Analyse öffnen (Adresse beginnt mit `chess.com/analysis`).
-2. Einen Zug in der Liste anklicken oder mit den Pfeiltasten durchgehen.
-3. Kurz erscheint "…", dann das Symbol.
-
-Auf Live- und Daily-Partien bleibt die Extension absichtlich aus. Engine-Hilfe während einer Partie ist Betrug und führt zur Sperre.
+Nach einem Update (`git pull`) auf der Erweiterungsseite den runden Pfeil klicken und den chess.com-Tab neu laden.
 
 ## Grenzen
 
-- In Nebenvarianten und eigenen Startstellungen musst du Zug für Zug durchgehen.
-- Die Kategorien sind nachgebaut. chess.com rechnet anders, einzelne Züge können abweichen.
+- Auf Live- und Daily-Partien bleibt die Analyse-Seiten-Funktion absichtlich aus. Engine-Hilfe während einer Partie ist Betrug und führt zur Sperre. Die Review-Seite startet nur nach Spielende.
+- In Nebenvarianten und eigenen Startstellungen musst du die Analyse-Seite Zug für Zug durchgehen.
+- Die Kategorien sind nachgebaut. chess.com rechnet tiefer, einzelne Züge weichen ab.
 - Brilliant erkennt nur Opfer der gerade gezogenen Figur.
 - Book kennt nur die gängigen Hauptvarianten.
+- Liest die Review-Seite die Zugliste nicht, hat chess.com sein Layout geändert.
 
 ## Test
 

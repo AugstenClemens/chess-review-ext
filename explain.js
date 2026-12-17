@@ -5,17 +5,17 @@ const NAME = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'k
 
 // {m} = the move played, {b} = the engine's move. Picked by position, so a move keeps its roast.
 const ROASTS = {
-  brilliant: ['A real sacrifice that works. Who are you and what did you do with the usual player?', '{m}! Okay, that one was actually clever.', 'Fine, I\'ll say it: {m} is beautiful.'],
-  great: ['{m} was the only move. You found it. I\'m shocked.', 'Only move, and you saw it. Even a broken clock...', '{m} saved the position. Nobody expected that.'],
+  brilliant: ['A real sacrifice that works. Who are you, and what did you do with the usual player?', '{m}! Okay, that one was actually clever.', '{m} is beautiful. I did not expect to say that today.'],
+  great: ['{m} was the only move, and you found it. I am shocked.', 'Only move, and you saw it. Even a stopped clock is right twice a day.', '{m} saved the position. Nobody expected that.'],
   best: ['{m} is exactly what the engine wanted. Suspicious.', 'Best move. Try not to let it go to your head.', 'Top engine move. Did you peek?'],
-  excellent: ['{m} is nearly perfect. Almost scary.', 'Excellent. The engine nods in silence.', 'Solid. Boring, but solid.'],
-  good: ['{m} is fine. Fine is the word for everything that is not special.', 'Good enough. Nobody will write a book about it.', 'Not wrong, not right either.'],
+  excellent: ['{m} is nearly perfect, which is a little scary.', 'Excellent. The engine nods in silence.', 'A solid move, and a boring one.'],
+  good: ['{m} is fine, the word people use for moves that are not special.', 'Good enough. Nobody will write a book about it.', '{m} is not wrong, and not especially right either.'],
   book: ['Book move. Copying homework is allowed in the opening.', 'Theory. You remembered it, good for you.', 'Straight from the opening book.'],
-  forced: ['Forced. There was nothing to do wrong, so no roast today.', 'Only one legal move. Even you can handle that.'],
-  inaccuracy: ['{m} is a small slip. The engine raised one eyebrow.', 'Meh. {m} gives a little away for nothing.', '{m}? There were better options, and you know it now.'],
-  mistake: ['{m} is a real mistake. The engine is sighing.', 'Ouch. {m} was not your best idea.', 'That {m} hurt. Not fatal, but it hurt.'],
-  miss: ['You had a chance and walked right past it with {m}.', 'The opponent slipped and you didn\'t even notice. {m}?', 'Missed. The gift was sitting right there.'],
-  blunder: ['{m}?? That was so bad the engine asked if you were okay.', '{m} is the chess version of walking into a glass door.', 'Congratulations, you found the one move that loses on the spot.', 'Did the cat walk across the mouse? Because {m}.'],
+  forced: ['Forced. There was nothing to get wrong, so no roast today.', 'Only one legal move. Even you can handle that.'],
+  inaccuracy: ['{m} is a small slip. The engine raised one eyebrow.', 'Meh. {m} gives a little away for nothing.', '{m}? There were better options, and you know that now.'],
+  mistake: ['{m} is a real mistake. The engine is sighing.', 'Ouch. {m} was not your best idea.', '{m} hurts. You can play on, but it cost you.'],
+  miss: ['You had a chance and walked right past it with {m}.', 'The opponent slipped and you did not even notice. {m}?', 'Missed. The gift was sitting right there.'],
+  blunder: ['{m}?? That was so bad the engine asked if you were okay.', '{m} is the chess version of walking into a glass door.', 'Congratulations, you found a move that throws the game away.', 'Did the cat walk across your keyboard? That would explain {m}.'],
 };
 
 const LABEL = { brilliant: 'Brilliant', great: 'Great move', best: 'Best move', excellent: 'Excellent', good: 'Good', book: 'Book move', forced: 'Forced',

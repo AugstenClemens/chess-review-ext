@@ -9,7 +9,8 @@
   try { data = JSON.parse(decodeURIComponent(location.hash.slice(1))); } catch { /* handled below */ }
   if (!data?.sans?.length) return fail('No game received. Open a finished game on chess.com and press "Start review".');
   document.title = `${data.white} vs ${data.black}: review`;
-  $('title').textContent = `${data.white} vs ${data.black}`;
+  $('wn').textContent = data.white;
+  $('bn').textContent = data.black;
 
   // Replay the game from the move list.
   const game = [{ pos: START, color: 'w' }];
@@ -59,7 +60,24 @@
 
   // ---- small helpers ----
   const say = d => { try { return explain(d); } catch { return { title: LABEL[d.id], roast: '', reason: '', better: '' }; } };
-  const GLYPH = { p: '♟', n: '♞', b: '♝', r: '♜', q: '♛', k: '♚' };
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const pieceSvg = piece => { // the shapes live once in review.html; each piece is a reference to one
+    const svg = document.createElementNS(SVG_NS, 'svg'), use = document.createElementNS(SVG_NS, 'use');
+    svg.setAttribute('viewBox', '0 0 100 100');
+    svg.setAttribute('class', 'pc ' + piece[0]);
+    svg.setAttribute('aria-hidden', 'true');
+    use.setAttribute('href', '#p-' + piece[1]);
+    svg.append(use);
+    return svg;
+  };
+  const ico = (name, cls = 'ico') => { // small UI icon from the symbols in review.html
+    const s = document.createElementNS(SVG_NS, 'svg'), u = document.createElementNS(SVG_NS, 'use');
+    s.setAttribute('class', cls);
+    s.setAttribute('aria-hidden', 'true');
+    u.setAttribute('href', '#i-' + name);
+    s.append(u);
+    return s;
+  };
   const icon = (id, cls = 'ic') => { const s = el('span', ''); s.className = cls; s.append(makeIcon(id)); s.setAttribute('role', 'img'); s.setAttribute('aria-label', STYLE[id][2]); return s; };
   const whiteWin = i => { // 0..1 from White's side, or undefined while unanalysed
     const line = evals.get(fens[i])?.[0];
@@ -85,18 +103,20 @@
         const file = flipped ? 8 - col : col + 1, rank = flipped ? row + 1 : 8 - row;
         const name = squareName(file, rank);
         const sq = el('div', '');
-        sq.className = 'sq ' + ((file + rank) % 2 ? 'l' : 'd') + (last && (name === last.from || name === last.to) ? ' hl' : '');
-        if (col === 0) sq.append(mk('span', 'coord', String(rank)));
-        else if (row === 7) sq.append(mk('span', 'coord', 'abcdefgh'[file - 1]));
+        sq.className = 'sq ' + ((file + rank) % 2 ? 'l' : 'd') + (last && name === last.to ? ' to' : last && name === last.from ? ' from' : '');
         const piece = pos[name];
         if (piece) {
-          sq.append(mk('span', 'pc ' + piece[0], GLYPH[piece[1]] + '\uFE0E'));
+          sq.append(pieceSvg(piece));
         }
         if (last && name === last.to && r) sq.append(icon(r.id, 'badge'));
         squares.push(sq);
       }
     }
     $('board').replaceChildren(...squares);
+    const ranks = [], files = [];
+    for (let i = 0; i < 8; i++) { ranks.push(mk('span', '', String(flipped ? i + 1 : 8 - i))); files.push(mk('span', '', 'abcdefgh'[flipped ? 7 - i : i])); }
+    $('ranks').replaceChildren(...ranks);
+    $('files').replaceChildren(...files);
     // The engine's better move as an arrow, only where the played move was poor.
     if (r && ['inaccuracy', 'mistake', 'miss', 'blunder'].includes(r.id) && r.before[0].move && r.before[0].move !== alg(last.from) + alg(last.to) + last.promo) {
       const uci = r.before[0].move;
@@ -123,36 +143,63 @@
     const w = whiteWin(cur);
     const pct = w === undefined ? 50 : w * 100;
     $('evalfill').style.height = (flipped ? 100 - pct : pct) + '%';
-    $('evalfill').style.background = flipped ? '#403d39' : '#fff';
-    $('evalbar').style.background = flipped ? '#fff' : '#403d39';
-    const text = $('evaltext');
-    text.textContent = evalLabel(cur);
-    const whiteAhead = (w ?? 0.5) >= 0.5;
-    text.className = whiteAhead !== flipped ? 'bottom' : 'top';
+    $('evalfill').style.background = flipped ? '#2a3358' : '#e8ecff';
+    $('evalbar').style.background = flipped ? '#e8ecff' : '#2a3358';
+    $('evalval').textContent = evalLabel(cur);
   }
 
   function renderPlayers() {
-    const row = (color, name) => { const d = mk('div', ''); d.append(mk('span', '', (color === 'w' ? '\u25CB ' : '\u25CF ') + name), mk('span', 'acc', rating[color].losses.length ? rating[color].accuracy : '')); return d; };
+    const row = (color, name) => {
+      const d = mk('div', ''), avatar = mk('span', 'avatar ' + color);
+      avatar.append(ico('user'));
+      d.append(avatar, mk('span', 'name', name), mk('span', 'acc', rating[color].losses.length ? rating[color].accuracy : ''));
+      return d;
+    };
     const top = row(flipped ? 'w' : 'b', flipped ? data.white : data.black), bottom = row(flipped ? 'b' : 'w', flipped ? data.black : data.white);
     $('top').replaceChildren(...top.childNodes);
     $('bottom').replaceChildren(...bottom.childNodes);
   }
 
   function renderSummary() {
+    const accs = mk('div', 'accs');
+    for (const [name, color] of [[data.white, 'w'], [data.black, 'b']]) {
+      const c = mk('div', '');
+      c.append(mk('div', 'who', name), mk('div', 'num', String(rating[color].accuracy)));
+      if (deep.state === 'done') c.append(mk('div', 'deepnum', 'Deep ' + deep.rating[color].accuracy));
+      accs.append(c);
+    }
+    const kids = [accs];
+    if (deep.state !== 'done') {
+      const running = deep.state === 'running', ready = evals.size >= unique;
+      const pct = Math.floor((deep.done / unique) * 100);
+      const b = mk('button', 'deepbtn' + (running ? ' busy' : ready ? '' : ' wait'));
+      b.type = 'button';
+      b.disabled = running || !ready;
+      b.style.setProperty('--p', pct + '%');
+      b.title = 'Rates the whole game again at depth 22 and shows a second accuracy';
+      b.append(ico('bars'), running ? `Deep analysis · ${pct}%` : 'Deep analysis');
+      b.addEventListener('click', startDeep);
+      kids.push(b);
+    }
     const table = document.createElement('table');
+    table.setAttribute('aria-label', 'Move counts');
     const head = table.createTHead().insertRow();
-    head.append(el('th', '', ''), el('th', '', data.white), el('th', '', ''), el('th', '', data.black));
-    const acc = table.createTBody().insertRow();
-    const cell = (text, cls = '') => { const c = el('td', ''); c.textContent = text; c.className = cls; return c; };
-    acc.append(cell('Accuracy'), cell(rating.w.accuracy, 'big'), cell(''), cell(rating.b.accuracy, 'big'));
+    table.tHead.className = 'sr';
+    head.append(el('th', '', 'Category'), el('th', '', data.white), el('th', '', data.black));
+    for (const th of head.cells) th.scope = 'col';
+    const body = table.createTBody();
     for (const id of STYLE_ORDER) {
       const w = rating.w.counts[id] || 0, b = rating.b.counts[id] || 0;
       if (!w && !b) continue;
-      const row = table.tBodies[0].insertRow();
-      const mid = el('td', ''); mid.append(icon(id));
-      row.append(cell(STYLE[id][2]), cell(w, w ? '' : 'zero'), mid, cell(b, b ? '' : 'zero'));
+      const row = body.insertRow(), label = el('td', ''), lab = mk('span', 'lab');
+      const dot = mk('i', 'sdot'); dot.style.background = STYLE[id][0];
+      lab.append(dot, STYLE[id][2]);
+      label.append(lab);
+      const num = (n) => { const c = el('td', ''); c.textContent = n; c.className = n ? '' : 'zero'; return c; };
+      row.append(label, num(w), num(b));
     }
-    $('summary').replaceChildren(table);
+    kids.push(table);
+    $('summary').replaceChildren(...kids);
   }
 
   function renderGraph() {
@@ -163,11 +210,11 @@
     d += ` L${x(n - 1)} 64 Z`;
     const path = document.createElementNS(ns, 'path');
     path.setAttribute('d', d);
-    path.setAttribute('fill', '#fff');
+    path.setAttribute('fill', '#d9e2f1');
     const mid = document.createElementNS(ns, 'line');
-    for (const [k, v] of Object.entries({ x1: 0, x2: 400, y1: 32, y2: 32, stroke: '#888', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke' })) mid.setAttribute(k, v);
+    for (const [k, v] of Object.entries({ x1: 0, x2: 400, y1: 32, y2: 32, stroke: '#71819c', 'stroke-opacity': .5, 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke' })) mid.setAttribute(k, v);
     const mark = document.createElementNS(ns, 'line');
-    for (const [k, v] of Object.entries({ x1: x(cur), x2: x(cur), y1: 0, y2: 64, stroke: '#81b64c', 'stroke-width': 2, 'vector-effect': 'non-scaling-stroke' })) mark.setAttribute(k, v);
+    for (const [k, v] of Object.entries({ x1: x(cur), x2: x(cur), y1: 0, y2: 64, stroke: '#9bd48b', 'stroke-width': 2, 'vector-effect': 'non-scaling-stroke' })) mark.setAttribute(k, v);
     $('graph').replaceChildren(path, mid, mark);
   }
 
@@ -189,26 +236,33 @@
       rows.push(row);
     }
     $('moves').replaceChildren(...rows);
-    const on = $('moves').querySelector('.on'); // scroll the list only, never the whole page
+    const on = $('tab-moves').hidden ? null : $('moves').querySelector('.on'); // scroll the list only, never the whole page
     if (on) $('moves').scrollTop = on.offsetTop - $('moves').clientHeight / 2;
   }
 
-  const deepResults = new Map(); // ply -> {id, out} | 'running'
-  let deepHandle;
-  async function deepAnalyse(i) {
-    if (deepResults.has(i)) return;
-    deepResults.set(i, 'running');
-    schedule();
-    try {
-      deepHandle ??= makeEngine();
-      const before = await deepHandle.eng.analyse(fens[i - 1], 22, 120000);
-      const after = before[0] && await deepHandle.eng.analyse(fens[i], 22, 120000);
-      if (!after?.[0]) { deepHandle.worker.terminate(); deepHandle = undefined; return deepResults.delete(i); }
-      const move = { ...game[i].last, prev: game[i - 1].pos };
-      const prevLoss = rating.moves[i - 1] ? Math.max(0, winChance(rating.moves[i - 1].before[0]) + winChance(rating.moves[i - 1].after[0]) - 1) : undefined;
-      const { id } = classify({ prev: move.prev, cur: game[i].pos, move, before, after, prevLoss, recapture: game[i - 1].last?.to === move.to });
-      deepResults.set(i, { id, out: say({ prev: move.prev, cur: game[i].pos, move, before, after, id }) });
-    } catch { deepResults.delete(i); }
+  // Deep analysis: the whole game again at depth 22, only to get a steadier accuracy.
+  const DEEP_DEPTH = 22;
+  const deep = { state: 'idle', done: 0, rating: null }; // idle | running | done
+  const unique = new Set(fens).size;
+  async function startDeep() {
+    if (deep.state !== 'idle') return;
+    deep.state = 'running';
+    const deepEvals = new Map();
+    let next = 0;
+    const run = async () => {
+      let h = makeEngine();
+      for (let i = next++; i < fens.length; i = next++) {
+        let lines = await h.eng.analyse(fens[i], DEEP_DEPTH, 120000);
+        if (!lines[0]) { h.worker.terminate(); h = makeEngine(); lines = await h.eng.analyse(fens[i], DEEP_DEPTH, 120000); }
+        if (lines[0]) deepEvals.set(fens[i], lines);
+        deep.done = deepEvals.size;
+        schedule();
+      }
+      h.worker.terminate();
+    };
+    await Promise.all(Array.from({ length: workers }, run));
+    deep.rating = rateGame(game, fens, deepEvals);
+    deep.state = deepEvals.size === unique ? 'done' : 'idle'; // incomplete: the button works again
     schedule();
   }
 
@@ -226,21 +280,7 @@
       kids.push(head, p('roast', out.roast));
       if (out.reason) kids.push(p('', out.reason));
       if (out.better) kids.push(p('muted', out.better));
-      const d = deepResults.get(cur);
-      if (d && d !== 'running') {
-        const wrap = el('div', ''); wrap.className = 'deep';
-        wrap.append(p('', `Deep analysis (depth 22): ${d.out.title}`));
-        if (d.out.reason) wrap.append(p('', d.out.reason));
-        if (d.out.better) wrap.append(p('muted', d.out.better));
-        kids.push(wrap);
-      } else {
-        const b = el('button', '', d === 'running' ? 'Thinking hard…' : 'Deep analysis');
-        b.type = 'button';
-        b.className = 'btn';
-        b.disabled = d === 'running';
-        b.addEventListener('click', () => deepAnalyse(cur));
-        kids.push(b);
-      }
+      kids.push(ico('bulb', 'ico bulb'));
     }
     box.replaceChildren(...kids);
   }
@@ -251,7 +291,9 @@
     frame = undefined;
     if (dirty) { rating = rateGame(game, fens, evals); dirty = false; }
     const done = fens.filter(f => evals.has(f)).length;
-    $('status').textContent = done < fens.length ? `Analysing ${Math.floor((done / fens.length) * 100)}%` : 'Analysis complete';
+    const busy = done < fens.length;
+    $('status').classList.toggle('busy', busy);
+    $('statustext').textContent = busy ? `Analysing ${Math.floor((done / fens.length) * 10) * 10}%` : 'Analysis complete';
     renderBoard(); renderEval(); renderPlayers(); renderSummary(); renderGraph(); renderMoves(); renderCoach();
   }
 
@@ -267,6 +309,33 @@
     if (e.target.closest?.('button') && (e.key === 'Enter' || e.key === ' ')) return;
     const k = { ArrowLeft: cur - 1, ArrowRight: cur + 1, Home: 0, End: game.length - 1 }[e.key];
     if (k !== undefined) { e.preventDefault(); go(k); } else if (e.key === 'f') { flipped = !flipped; schedule(); }
+  });
+
+  // tabs (Analysis / Game Info / Moves)
+  const tabs = [...document.querySelectorAll('[role=tab]')];
+  const showTab = t => {
+    for (const x of tabs) { const on = x === t; x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1; $(x.getAttribute('aria-controls')).hidden = !on; }
+    schedule();
+  };
+  tabs.forEach(t => t.addEventListener('click', () => showTab(t)));
+  document.querySelector('.tabs').addEventListener('keydown', e => {
+    const i = tabs.indexOf(document.activeElement);
+    if (i < 0 || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+    e.preventDefault(); e.stopPropagation();
+    const t = tabs[(i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
+    t.focus(); showTab(t);
+  });
+  $('info').replaceChildren(...[['White', data.white], ['Black', data.black], ['Moves', Math.ceil(data.sans.length / 2)], ['Engine', 'Stockfish 19, depth 14']].flatMap(([k, v]) => [mk('dt', '', k), mk('dd', '', String(v))]));
+
+  // autoplay
+  let timer;
+  const stopPlay = () => { clearInterval(timer); timer = undefined; $('play').dataset.on = 'false'; $('play').setAttribute('aria-label', 'Play'); };
+  $('play').addEventListener('click', () => {
+    if (timer) return stopPlay();
+    if (cur >= game.length - 1) go(0);
+    $('play').dataset.on = 'true';
+    $('play').setAttribute('aria-label', 'Pause');
+    timer = setInterval(() => { if (cur >= game.length - 1) stopPlay(); else go(cur + 1); }, 900);
   });
   schedule();
 })();

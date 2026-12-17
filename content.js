@@ -166,10 +166,9 @@ function setCard(rect, data, flipped) {
   card.style.top = Math.max(2, rect.top - card.offsetHeight - 6) + 'px';
 }
 
-// ---- Coach panel: verdict, roast, deep analysis, practice against the engine ----
+// ---- Coach panel: verdict, roast, practice against the engine ----
 const LEVELS = { Easy: [2, 300], Medium: [8, 500], Hard: [15, 800], Max: [20, 1000] };
 const coach = { on: false, user: 'w', level: 'Medium', thinking: false, tried: null, note: '' };
-const deep = new Map(); // position key -> {id, out} or 'running'
 let panel, panelSig = '', panelOpen = true;
 
 let lastMove, headBtn;
@@ -179,10 +178,9 @@ function showPanel(board, pos, k, move) {
   // While practising, the panel talks about your moves; the engine's replies only get a badge.
   const mine = move && (!coach.on || move.color === coach.user);
   const result = mine && results.get(k);
-  const d = deep.get(k);
   const out = result?.id && result.a && result.b
     ? say({ prev: move.prev, cur: pos, move, before: result.a, after: result.b, id: result.id }) : null;
-  const sig = JSON.stringify([panelOpen, out, d === 'running' ? 'running' : d?.out, coach.on, coach.level, coach.note, !!mine && !result]);
+  const sig = JSON.stringify([panelOpen, out, coach.on, coach.level, coach.note, !!mine && !result]);
   if (!panel) {
     panel = el('div', 'position:fixed;z-index:2147483647;right:12px;bottom:12px;width:320px;box-sizing:border-box;border-radius:12px;background:#1f1e1b;color:#fff;font:14px/20px system-ui,sans-serif;box-shadow:0 4px 18px #0008');
   }
@@ -207,13 +205,7 @@ function showPanel(board, pos, k, move) {
       if (out.reason) body.append(text('', out.reason));
       if (out.better) body.append(text('color:#b8b6b2', out.better));
     } else body.append(text('color:#b8b6b2', mine ? 'Rating this move…' : move ? 'Engine move.' : 'Step to a move and I will tell you how bad it was.'));
-    if (d && d !== 'running') {
-      body.append(text('border-top:1px solid #444;padding-top:8px;font-weight:700', `Deep analysis (depth ${DEEP_DEPTH}): ${d.out.title}`));
-      if (d.out.reason) body.append(text('', d.out.reason));
-      if (d.out.better) body.append(text('color:#b8b6b2', d.out.better));
-    }
     const actions = el('div', 'display:flex;gap:8px;flex-wrap:wrap;align-items:center');
-    if (result?.id) actions.append(button(d === 'running' ? 'Thinking hard…' : 'Deep analysis', () => deepAnalyse(pos, k, move), d === 'running' ? 'opacity:.6' : ''));
     actions.append(button(coach.on ? 'Stop coach' : 'Play coach', () => { setCoach(!coach.on, move); }, coach.on ? 'background:#d9352b;color:#fff' : ''));
     const level = el('select', 'min-height:32px;border-radius:8px;border:1px solid #555;background:#2b2a27;color:#fff;font:13px system-ui,sans-serif;padding:0 6px');
     level.setAttribute('aria-label', 'Coach strength');
@@ -227,7 +219,7 @@ function showPanel(board, pos, k, move) {
   if (!panel.isConnected) document.body.append(panel);
 }
 
-// A odd position must never break the panel: fall back to the bare verdict.
+// An odd position must never break the panel: fall back to the bare verdict.
 const say = d => { try { return explain(d); } catch { return { title: LABEL[d.id], roast: '', reason: '', better: '' }; } };
 // Play coach also sits in chess.com's review header, right after the heart (found as: the element just before the "Game Review" title).
 function placeCoachButton() {
@@ -247,24 +239,6 @@ function placeCoachButton() {
   const label = coach.on ? 'Stop coach' : 'Play coach';
   if (headBtn.textContent !== label) headBtn.textContent = label;
   if (headBtn.previousElementSibling !== heart) heart.after(headBtn);
-}
-
-const DEEP_DEPTH = 22;
-async function deepAnalyse(pos, k, move) {
-  if (deep.get(k) === 'running') return;
-  deep.set(k, 'running');
-  panelSig = '';
-  try {
-    startEngine();
-    const turnAfter = other(move.color);
-    const before = await engine.analyse(toFen(move.prev, move.color, moves.get(move.prevKey)), DEEP_DEPTH, 120000);
-    const after = before[0] && await engine.analyse(toFen(pos, turnAfter, move), DEEP_DEPTH, 120000);
-    if (!after?.[0]) return deep.delete(k); // engine gave up, the button works again
-    const { id } = classify({ prev: move.prev, cur: pos, move, before, after, prevLoss: results.get(move.prevKey)?.loss, recapture: moves.get(move.prevKey)?.to === move.to });
-    deep.set(k, { id, out: say({ prev: move.prev, cur: pos, move, before, after, id }) });
-  } catch { deep.delete(k); }
-  panelSig = '';
-  schedule();
 }
 
 function setCoach(on, move) {
